@@ -1,0 +1,87 @@
+<resources>
+    <string name="app_name">VitalPet</string>
+
+    <!-- Navigation -->
+    <string name="nav_sanctuary">Mascota</string>
+    <string name="nav_games">Juegos</string>
+    <string name="nav_wellness">Bienestar</string>
+    <string name="nav_ai_coach">IA</string>
+    <string name="nav_watch">Watch</string>
+
+    <!-- Pet Stages & Moods -->
+    <string name="pet_default_name">Mochi</string>
+    <string name="stage_egg">Huevo Cósmico</string>
+    <string name="stage_sprout">Brote Luminoso</string>
+    <string name="stage_guardian">Guardián Vital</string>
+    <string name="stage_astro">Espíritu Astro</string>
+
+    <string name="mood_radiant">Radiante</string>
+    <string name="mood_happy">Feliz</string>
+    <string name="mood_calm">En calma</string>
+    <string name="mood_thirsty">Necesita agua</string>
+    <string name="mood_tired">Necesita descanso</string>
+    <string name="mood_needs_care">Busca atención</string>
+
+    <!-- Sanctuary Screen -->
+    <string name="sanctuary_level_fmt">Nivel %1$d • %2$s</string>
+    <string name="sanctuary_streak_fmt">%1$d días de racha</string>
+    <string name="sanctuary_tap_hint">Toca o acaricia a %1$s</string>
+    <string name="stat_hydration">Hidratación</string>
+    <string name="stat_vitality">Vitalidad</string>
+    <string name="stat_calm">Calma</string>
+    <string name="stat_affection">Afecto</string>
+    <string name="action_water">+250 ml</string>
+    <string name="action_move">+500 pasos</string>
+    <string name="action_breathe">Respirar</string>
+    <string name="action_rest">Descanso</string>
+
+    <!-- Breathing Exercise -->
+    <string name="breathe_title">Respiración Guiada</string>
+    <string name="breathe_inhale">Inhala profundo…</string>
+    <string name="breathe_hold">Sostén el aire…</string>
+    <string name="breathe_exhale">Exhala suave…</string>
+    <string name="breathe_complete">Completar (+Calma)</string>
+    <string name="breathe_close">Cerrar</string>
+
+    <!-- Wellness Screen -->
+    <string name="wellness_title">Monitoreo de Bienestar</string>
+    <string name="wellness_sensor_title">Sensor de Pasos del Dispositivo</string>
+    <string name="wellness_sensor_active">Sensor activo en tiempo real</string>
+    <string name="wellness_sensor_permission_needed">Permite el reconocimiento de actividad para leer tus pasos reales</string>
+    <string name="wellness_sensor_unavailable">Sin contador de pasos físico en este dispositivo</string>
+    <string name="wellness_sensor_connect">Conectar sensor</string>
+    <string name="wellness_quick_log">Registro rápido</string>
+    <string name="wellness_bpm_label">Pulso (Watch)</string>
+    <string name="wellness_sleep_label">Sueño</string>
+    <string name="wellness_history_title">Historial de hoy</string>
+    <string name="wellness_empty_history">Aún no hay registros hoy. Dale agua a tu mascota o registra tu actividad.</string>
+
+    <!-- AI Companion -->
+    <string name="ai_title">Compañero IA de Bienestar</string>
+    <string name="ai_sample_banner_title">Modo Muestra Activo</string>
+    <string name="ai_sample_banner_body">Las respuestas reales con Gemini requieren activar Firebase en este proyecto. Actualmente estás viendo recomendaciones de muestra adaptadas a tus datos locales.</string>
+    <string name="ai_insight_action">Analizar mi estado</string>
+    <string name="ai_input_hint">Pregúntale algo a Mochi…</string>
+    <string name="ai_send">Enviar</string>
+
+    <!-- Galaxy Watch & Notifications -->
+    <string name="watch_title">Galaxy Watch y Notificaciones</string>
+    <string name="watch_preview_title">Vista en Vivo • Galaxy Watch</string>
+    <string name="watch_preview_subtitle">Toca la esfera para interactuar como en Wear OS</string>
+    <string name="watch_push_section">Notificaciones Push y Puente Wear OS</string>
+    <string name="watch_enable_notifications">Activar notificaciones</string>
+    <string name="watch_send_test_push">Enviar notificación al Watch</string>
+    <string name="watch_reminders_toggle">Recordatorios automáticos</string>
+    <string name="watch_bridged_actions_toggle">Acciones rápidas en Galaxy Watch</string>
+    <string name="watch_haptics_toggle">Vibración suave en interacciones</string>
+    <string name="watch_face_label">Estilo de esfera</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_wellness_name">Alertas de Bienestar</string>
+    <string name="notif_channel_wellness_desc">Recordatorios inteligentes de agua, movimiento y calma compatibles con Galaxy Watch.</string>
+    <string name="notif_channel_care_name">Cuidado de VitalPet</string>
+    <string name="notif_channel_care_desc">Confirmaciones y avisos de estado de tu mascota.</string>
+    <string name="notif_action_water">+250 ml Agua</string>
+    <string name="notif_action_breathe">Respirar 1 min</string>
+    <string name="notif_action_checkin">Estoy bien</string>
+</resources>

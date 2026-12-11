@@ -1,0 +1,6 @@
+{
+  "name": "VitalPet",
+  "description": "Un Tamagotchi inteligente con IA para monitoreo de bienestar, animaciones fluidas, notificaciones interactivas y modo adaptado a Galaxy Watch.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
