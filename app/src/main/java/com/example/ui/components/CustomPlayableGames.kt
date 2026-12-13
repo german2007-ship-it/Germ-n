@@ -496,3 +496,28 @@ fun LaunchCustomGameDialog(
         )
     }
 }
+
+@Composable
+fun BreathingHaloCanvas(
+    phaseProgress: Float,
+    modifier: Modifier = Modifier
+) {
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val minDim = size.minDimension
+            val center = Offset(size.width / 2f, size.height / 2f)
+            val radius = (minDim * 0.3f) + (phaseProgress * minDim * 0.15f)
+            drawCircle(
+                color = LavenderCalm.copy(alpha = 0.25f),
+                radius = radius * 1.2f,
+                center = center
+            )
+            drawCircle(
+                color = AquaPulse.copy(alpha = 0.5f),
+                radius = radius,
+                center = center
+            )
+        }
+    }
+}
+

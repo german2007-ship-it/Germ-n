@@ -97,19 +97,19 @@ object NotificationHelper {
         val body = "${diagnosis.petThought} (Prep. ${diagnosis.readinessScore}/100 • ${pet.stepsToday}/${pet.stepGoal} pasos). Responde desde tu teléfono o Galaxy Watch."
 
         val waterAction = NotificationCompat.Action.Builder(
-            R.drawable.ic_launcher_foreground,
+            R.drawable.ic_stat_vitalpet,
             context.getString(R.string.notif_action_water),
             waterPendingIntent
         ).build()
 
         val breatheAction = NotificationCompat.Action.Builder(
-            R.drawable.ic_launcher_foreground,
+            R.drawable.ic_stat_vitalpet,
             context.getString(R.string.notif_action_breathe),
             breathePendingIntent
         ).build()
 
         val checkinAction = NotificationCompat.Action.Builder(
-            R.drawable.ic_launcher_foreground,
+            R.drawable.ic_stat_vitalpet,
             context.getString(R.string.notif_action_checkin),
             checkinPendingIntent
         ).build()
@@ -125,7 +125,7 @@ object NotificationHelper {
             }
 
         val builder = NotificationCompat.Builder(context, CHANNEL_WELLNESS_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_stat_vitalpet)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -155,7 +155,7 @@ object NotificationHelper {
         ensureChannels(context)
 
         val builder = NotificationCompat.Builder(context, CHANNEL_CARE_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_stat_vitalpet)
             .setContentTitle(title)
             .setContentText(body)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)

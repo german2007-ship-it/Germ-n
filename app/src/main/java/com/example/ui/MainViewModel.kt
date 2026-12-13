@@ -18,6 +18,9 @@ import com.example.data.local.WatchPreferencesRepository
 import com.example.data.local.WellnessLogEntity
 import com.example.notifications.NotificationHelper
 import com.example.notifications.WellnessReminderWorker
+import com.example.audio.LofiMusicPlayer
+import com.example.audio.LofiTrack
+import com.example.audio.MochiVoiceAssistant
 import com.example.sensors.SensorCapabilities
 import com.example.sensors.WellnessSensorManager
 import com.example.ui.components.PetReactionBurst
@@ -65,7 +68,10 @@ data class MainUiState(
     val reactionNonce: Int = 0,
     val customGames: List<CustomGameEntity> = emptyList(),
     val levelUpEvent: LevelUpEvent? = null,
-    val snackbarEvent: String? = null
+    val snackbarEvent: String? = null,
+    val isMusicPlaying: Boolean = false,
+    val currentTrackTitle: String = "Starlight Lofi Chill",
+    val isListeningVoice: Boolean = false
 )
 
 class MainViewModel @JvmOverloads constructor(
@@ -78,6 +84,11 @@ class MainViewModel @JvmOverloads constructor(
     private val watchPrefsRepository = WatchPreferencesRepository(appContext)
     private val sensorManager = WellnessSensorManager(appContext)
     private val aiRepository: AiRepository = PlaceholderAiRepository()
+    private val lofiPlayer = LofiMusicPlayer(appContext)
+    private val voiceAssistant = MochiVoiceAssistant(appContext) { spoken: String ->
+        _snackbarEvent.value = "¡Mochi escuchó: \"$spoken\"!"
+        onPetTapped("Voz: Mochi")
+    }
 
     private val _aiInsight = MutableStateFlow<AiInsightState>(AiInsightState.Idle)
     private val _isSendingChat = MutableStateFlow(false)
@@ -89,6 +100,9 @@ class MainViewModel @JvmOverloads constructor(
     private val _hasNotificationPermission = MutableStateFlow(
         NotificationHelper.hasNotificationPermission(appContext)
     )
+    private val _isMusicPlaying = MutableStateFlow(false)
+    private val _currentTrackTitle = MutableStateFlow(lofiPlayer.currentTrack.title)
+    private val _isListeningVoice = MutableStateFlow(false)
 
     private var stepSensorJob: Job? = null
     private var heartRateSensorJob: Job? = null
@@ -106,7 +120,10 @@ class MainViewModel @JvmOverloads constructor(
         _snackbarEvent,
         _sensorCapabilities,
         _hasNotificationPermission,
-        wellnessRepository.customGames
+        wellnessRepository.customGames,
+        _isMusicPlaying,
+        _currentTrackTitle,
+        _isListeningVoice
     ) { values ->
         @Suppress("UNCHECKED_CAST")
         val pet = values[0] as PetStateEntity
@@ -128,7 +145,10 @@ class MainViewModel @JvmOverloads constructor(
             levelUpEvent = values[8] as LevelUpEvent?,
             snackbarEvent = values[9] as String?,
             sensorCapabilities = values[10] as SensorCapabilities,
-            hasNotificationPermission = values[11] as Boolean
+            hasNotificationPermission = values[11] as Boolean,
+            isMusicPlaying = values[13] as Boolean,
+            currentTrackTitle = values[14] as String,
+            isListeningVoice = values[15] as Boolean
         )
     }.stateIn(
         scope = viewModelScope,
@@ -515,4 +535,47 @@ class MainViewModel @JvmOverloads constructor(
             }
         }
     }
+
+    fun toggleLofiMusic() {
+        lofiPlayer.playPause { playing: Boolean ->
+            _isMusicPlaying.value = playing
+            _currentTrackTitle.value = lofiPlayer.currentTrack.title
+            if (playing) {
+                triggerReaction(PetReactionBurst.MUSIC)
+                _snackbarEvent.value = "🎶 Reproduciendo: ${lofiPlayer.currentTrack.title}"
+            } else {
+                _snackbarEvent.value = "Música pausada"
+            }
+        }
+    }
+
+    fun nextLofiTrack() {
+        lofiPlayer.nextTrack { playing: Boolean, track: LofiTrack ->
+            _isMusicPlaying.value = playing
+            _currentTrackTitle.value = track.title
+            _snackbarEvent.value = "🎶 ${track.title} - ${track.artist}"
+        }
+    }
+
+    fun toggleVoiceListening() {
+        if (voiceAssistant.isListening) {
+            voiceAssistant.stopListening()
+            _isListeningVoice.value = false
+            _snackbarEvent.value = "Asistente de voz detenido"
+        } else {
+            voiceAssistant.startListening { listening: Boolean ->
+                _isListeningVoice.value = listening
+                if (listening) {
+                    _snackbarEvent.value = "🎤 Escuchando a Mochi... Di '¡Hola Mochi!'"
+                }
+            }
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        lofiPlayer.stop()
+        voiceAssistant.stopListening()
+    }
 }
+

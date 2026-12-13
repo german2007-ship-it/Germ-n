@@ -202,11 +202,11 @@ fun AiCompanionScreen(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 listOf(
+                    "¿Por qué el cielo es azul?",
+                    "¿Cómo funciona el universo?",
+                    "¿Qué es la inteligencia artificial?",
                     "¿Cómo va mi hidratación?",
-                    "Me siento con estrés",
-                    "Consejo para dormir",
-                    "Meta en Galaxy Watch",
-                    "¿Cómo evoluciono?"
+                    "Me siento con estrés"
                 ).forEach { prompt ->
                     AssistChip(
                         onClick = { onSendMessage(prompt) },

@@ -258,7 +258,10 @@ fun VitalPetRoot(
                             onPlayCatchDrops = { score -> viewModel.playCatchDropsFinished(score) },
                             onPlayMemory = { rounds -> viewModel.playMemoryFinished(rounds) },
                             onPlayDuel = { won, tie -> viewModel.playDuelResult(won, tie) },
-                            onOpenGamesHub = { onNavigate(ROUTE_GAMES) }
+                            onOpenGamesHub = { onNavigate(ROUTE_GAMES) },
+                            onToggleMusic = { viewModel.toggleLofiMusic() },
+                            onNextTrack = { viewModel.nextLofiTrack() },
+                            onToggleVoice = { viewModel.toggleVoiceListening() }
                         )
                     }
 

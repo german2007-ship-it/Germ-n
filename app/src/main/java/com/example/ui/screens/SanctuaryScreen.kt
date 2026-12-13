@@ -105,6 +105,9 @@ fun SanctuaryScreen(
     onPlayMemory: (Int) -> Unit = {},
     onPlayDuel: (Boolean, Boolean) -> Unit = { _, _ -> },
     onOpenGamesHub: () -> Unit = {},
+    onToggleMusic: () -> Unit = {},
+    onNextTrack: () -> Unit = {},
+    onToggleVoice: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val pet = state.pet
@@ -115,6 +118,8 @@ fun SanctuaryScreen(
     var showCatchGame by remember { mutableStateOf(false) }
     var showMemoryGame by remember { mutableStateOf(false) }
     var showDuelGame by remember { mutableStateOf(false) }
+    var interactiveMessage by remember { mutableStateOf<String?>(null) }
+    var interactiveMessageColor by remember { mutableStateOf(AquaPulse) }
 
     val stageLabel = when (pet.stage) {
         PetStage.EGG -> stringResource(R.string.stage_egg)
@@ -258,7 +263,7 @@ fun SanctuaryScreen(
                             }
                         }
 
-                        // Smart Contextual Thought Bubble
+                        // Smart Contextual Thought Bubble or Interactive Feedback
                         Surface(
                             color = DeepCosmos.copy(alpha = 0.78f),
                             shape = RoundedCornerShape(18.dp),
@@ -266,11 +271,17 @@ fun SanctuaryScreen(
                                 .fillMaxWidth()
                                 .border(
                                     1.dp,
-                                    AquaPulse.copy(alpha = 0.35f),
+                                    interactiveMessage?.let { AmberGlow.copy(alpha = 0.6f) } ?: AquaPulse.copy(alpha = 0.35f),
                                     RoundedCornerShape(18.dp)
                                 )
                                 .clip(RoundedCornerShape(18.dp))
-                                .clickable { onApplySmartAction(diagnosis.suggestedActionLabel) }
+                                .clickable {
+                                    if (interactiveMessage == null) {
+                                        onApplySmartAction(diagnosis.suggestedActionLabel)
+                                    } else {
+                                        interactiveMessage = null
+                                    }
+                                }
                                 .testTag("pet_smart_thought_bubble")
                         ) {
                             Row(
@@ -279,25 +290,25 @@ fun SanctuaryScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 androidx.compose.animation.AnimatedContent(
-                                    targetState = diagnosis.petThought,
+                                    targetState = interactiveMessage ?: diagnosis.petThought,
                                     label = "pet_thought_anim",
                                     modifier = Modifier.weight(1f)
-                                ) { thought ->
+                                ) { msg ->
                                     Text(
-                                        text = "“$thought”",
+                                        text = if (interactiveMessage != null) "✨ $msg" else "“$msg”",
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = Color.White
+                                        color = if (interactiveMessage != null) interactiveMessageColor else Color.White
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Surface(
-                                    color = AquaPulse.copy(alpha = 0.2f),
+                                    color = (interactiveMessage?.let { AmberGlow } ?: AquaPulse).copy(alpha = 0.2f),
                                     shape = RoundedCornerShape(50)
                                 ) {
                                     Text(
-                                        text = diagnosis.suggestedActionLabel,
+                                        text = if (interactiveMessage != null) "¡Gracias!" else diagnosis.suggestedActionLabel,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = AquaPulse,
+                                        color = interactiveMessage?.let { AmberGlow } ?: AquaPulse,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                     )
                                 }
@@ -319,6 +330,7 @@ fun SanctuaryScreen(
                                 reactionNonce = state.reactionNonce,
                                 hapticsEnabled = state.watchPrefs.hapticsEnabled,
                                 onPetTapped = onPetTapped,
+                                isMusicPlaying = state.isMusicPlaying,
                                 modifier = Modifier.size(195.dp)
                             )
                         }
@@ -360,7 +372,7 @@ fun SanctuaryScreen(
                 }
             }
 
-            // 2. Quick Care Actions Row
+            // 2. Quick Care Actions & Feeding/Toy Interactive Bar
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -406,6 +418,165 @@ fun SanctuaryScreen(
                     onClick = { showSleepDialog = true },
                     modifier = Modifier.weight(1f)
                 )
+            }
+
+            // Interactive Treat & Toy Bar
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceAround,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    InteractiveToyButton(
+                        emoji = "🍓",
+                        label = "Fruta",
+                        accent = CoralWarmth,
+                        testTag = "feed_fruit_btn",
+                        onClick = {
+                            onAddWater()
+                            interactiveMessage = "¡A ${pet.name} le encantó la fruta jugosa! (+Afecto e Hidratación)"
+                            interactiveMessageColor = CoralWarmth
+                        }
+                    )
+                    InteractiveToyButton(
+                        emoji = "⭐",
+                        label = "Estrella",
+                        accent = AmberGlow,
+                        testTag = "feed_star_btn",
+                        onClick = {
+                            onAddSteps()
+                            interactiveMessage = "¡${pet.name} atrapó la estrella estelar y brilla con energía!"
+                            interactiveMessageColor = AmberGlow
+                        }
+                    )
+                    InteractiveToyButton(
+                        emoji = "🎾",
+                        label = "Juguete",
+                        accent = MintVital,
+                        testTag = "play_toy_btn",
+                        onClick = {
+                            onCompleteBreathe()
+                            interactiveMessage = "¡Jugaste a la pelota con ${pet.name}! Su calma y afecto aumentaron."
+                            interactiveMessageColor = MintVital
+                        }
+                    )
+                    InteractiveToyButton(
+                        emoji = "🫧",
+                        label = "Burbuja",
+                        accent = AquaPulse,
+                        testTag = "blow_bubbles_btn",
+                        onClick = {
+                            onAddWater()
+                            interactiveMessage = "¡Burbujas mágicas! ${pet.name} da vueltas de felicidad."
+                            interactiveMessageColor = AquaPulse
+                        }
+                    )
+                }
+            }
+
+            // Lofi Music Player & Voice Assistant Card
+            Card(
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.LocalFireDepartment,
+                                contentDescription = "Música Lofi",
+                                tint = AmberGlow,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Column {
+                                Text(
+                                    text = state.currentTrackTitle,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = if (state.isMusicPlaying) "🎶 Lofi sonando • ${pet.name} canta y baila" else "Pausado • Música lofi relajante",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            IconButton(
+                                onClick = onToggleMusic,
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .background(AmberGlow.copy(alpha = 0.2f), CircleShape)
+                                    .testTag("toggle_music_btn")
+                            ) {
+                                Icon(
+                                    imageVector = if (state.isMusicPlaying) Icons.Rounded.Air else Icons.Rounded.LocalFireDepartment,
+                                    contentDescription = "Reproducir / Pausar",
+                                    tint = AmberGlow,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            IconButton(
+                                onClick = onNextTrack,
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .background(AquaPulse.copy(alpha = 0.2f), CircleShape)
+                                    .testTag("next_track_btn")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.AutoAwesome,
+                                    contentDescription = "Siguiente pista",
+                                    tint = AquaPulse,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    Button(
+                        onClick = onToggleVoice,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (state.isListeningVoice) CoralWarmth else LavenderCalm
+                        ),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .minimumInteractiveComponentSize()
+                            .testTag("voice_assistant_btn")
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Psychology,
+                                contentDescription = "Asistente Mochi",
+                                tint = DeepCosmos
+                            )
+                            Text(
+                                text = if (state.isListeningVoice) "Escuchando a Mochi... Di 'Mochi'" else "Hablar con Mochi (Reconocimiento por voz)",
+                                color = DeepCosmos,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
             }
 
             // 3. Four Vital Wellness Rings Grid

@@ -59,7 +59,9 @@ enum class PetReactionBurst {
     HEART,
     WATER,
     SPARKLE,
-    ZEN
+    ZEN,
+    MUSIC,
+    EAT
 }
 
 @Composable
@@ -72,6 +74,7 @@ fun TamagotchiCanvas(
     onPetTapped: () -> Unit,
     modifier: Modifier = Modifier,
     level: Int = stage.minLevel,
+    isMusicPlaying: Boolean = false,
     compactWatchMode: Boolean = false
 ) {
     val scope = rememberCoroutineScope()
@@ -83,7 +86,7 @@ fun TamagotchiCanvas(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2600, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = if (isMusicPlaying) 1500 else 2600, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "breath_phase"
@@ -93,17 +96,17 @@ fun TamagotchiCanvas(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 9000, easing = LinearEasing),
+            animation = tween(durationMillis = if (isMusicPlaying) 4500 else 9000, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "orbit_angle"
     )
 
     val antennaSway by infiniteTransition.animateFloat(
-        initialValue = -8f,
-        targetValue = 8f,
+        initialValue = -12f,
+        targetValue = 12f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2100, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = if (isMusicPlaying) 1100 else 2100, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "antenna_sway"
@@ -130,7 +133,7 @@ fun TamagotchiCanvas(
         if (reactionNonce > 0 && reactionBurst != PetReactionBurst.NONE) {
             activeBurst = reactionBurst
             launch {
-                bounceScale.snapTo(1.16f)
+                bounceScale.snapTo(1.22f)
                 bounceScale.animateTo(
                     1f,
                     spring(
@@ -141,7 +144,7 @@ fun TamagotchiCanvas(
             }
             launch {
                 particleProgress.snapTo(0f)
-                particleProgress.animateTo(1f, tween(950, easing = FastOutSlowInEasing))
+                particleProgress.animateTo(1f, tween(1100, easing = FastOutSlowInEasing))
                 activeBurst = PetReactionBurst.NONE
             }
         }
@@ -208,17 +211,18 @@ fun TamagotchiCanvas(
                         }
                         onPetTapped()
                         scope.launch {
-                            bounceScale.snapTo(0.88f)
+                            bounceScale.snapTo(0.85f)
                             bounceScale.animateTo(
-                                1f,
+                                1.12f,
                                 spring(
                                     dampingRatio = Spring.DampingRatioMediumBouncy,
                                     stiffness = Spring.StiffnessMedium
                                 )
                             )
+                            bounceScale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioLowBouncy))
                         }
                         scope.launch {
-                            tiltDeg.snapTo(if (tapOffset.x < cx) -8f else 8f)
+                            tiltDeg.snapTo(if (tapOffset.x < cx) -10f else 10f)
                             tiltDeg.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
                         }
                     }
@@ -240,7 +244,7 @@ fun TamagotchiCanvas(
                     lookOffsetX = ((change.position.x - cx) / (size.width / 2f)).coerceIn(-1f, 1f)
                     lookOffsetY = ((change.position.y - cy) / (size.height / 2f)).coerceIn(-1f, 1f)
                     scope.launch {
-                        tiltDeg.snapTo((dragAmount.x * 0.45f).coerceIn(-12f, 12f))
+                        tiltDeg.snapTo((dragAmount.x * 0.45f).coerceIn(-14f, 14f))
                     }
                 }
             }
@@ -248,21 +252,21 @@ fun TamagotchiCanvas(
         Canvas(modifier = Modifier.fillMaxSize()) {
             val minDim = size.minDimension
             val center = Offset(size.width / 2f, size.height / 2f)
-            val bobY = (breathPhase - 0.5f) * minDim * 0.045f
+            val bobY = (breathPhase - 0.5f) * minDim * (if (isMusicPlaying) 0.07f else 0.045f)
             val petCenter = Offset(center.x, center.y + bobY)
 
             // 1. Bioluminescent Sanctuary Floor Shadow & Aura
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        auraColor.copy(alpha = 0.28f + breathPhase * 0.12f),
-                        auraColor.copy(alpha = 0.06f),
+                        auraColor.copy(alpha = 0.32f + breathPhase * 0.15f),
+                        auraColor.copy(alpha = 0.08f),
                         Color.Transparent
                     ),
                     center = petCenter,
-                    radius = minDim * 0.48f
+                    radius = minDim * 0.52f
                 ),
-                radius = minDim * 0.48f,
+                radius = minDim * 0.52f,
                 center = petCenter
             )
 
@@ -280,7 +284,7 @@ fun TamagotchiCanvas(
                 )
             }
 
-            // 2. Orbiting Firefly Particles
+            // 2. Orbiting Firefly Particles or Music Notes
             val orbCount = when (stage) {
                 PetStage.EGG -> 2
                 PetStage.SPROUT -> 3
@@ -294,8 +298,8 @@ fun TamagotchiCanvas(
                 val ox = petCenter.x + cos(angleRad) * rx
                 val oy = petCenter.y + sin(angleRad) * ry
                 drawCircle(
-                    color = if (i % 2 == 0) auraColor.copy(alpha = 0.75f) else AmberGlow.copy(alpha = 0.75f),
-                    radius = minDim * (0.015f + (i % 2) * 0.006f),
+                    color = if (isMusicPlaying) AmberGlow.copy(alpha = 0.9f) else if (i % 2 == 0) auraColor.copy(alpha = 0.75f) else AmberGlow.copy(alpha = 0.75f),
+                    radius = minDim * (0.016f + (i % 2) * 0.007f),
                     center = Offset(ox, oy)
                 )
             }
@@ -316,24 +320,26 @@ fun TamagotchiCanvas(
             }
 
             // 3. Pet Body with Squash & Stretch + Tilt
-            val sx = bounceScale.value * (1f + (1f - breathPhase) * 0.03f)
-            val sy = bounceScale.value * (0.97f + breathPhase * 0.045f)
+            val sx = bounceScale.value * (1f + (1f - breathPhase) * (if (isMusicPlaying) 0.05f else 0.03f))
+            val sy = bounceScale.value * (0.97f + breathPhase * (if (isMusicPlaying) 0.07f else 0.045f))
 
             rotate(degrees = tiltDeg.value, pivot = petCenter) {
                 scale(scaleX = sx, scaleY = sy, pivot = petCenter) {
+                    val levelGrowthFactor = 0.82f + (level.coerceIn(1, 12) * 0.025f)
                     drawTamagotchiBody(
                         stage = stage,
                         level = level,
                         mood = mood,
                         center = petCenter,
-                        radius = minDim * 0.27f,
+                        radius = minDim * 0.25f * levelGrowthFactor,
                         bodyTop = bodyGradientTop,
                         bodyBottom = bodyGradientBottom,
                         auraColor = auraColor,
                         antennaSway = antennaSway,
                         isBlinking = isBlinking,
                         lookX = lookOffsetX,
-                        lookY = lookOffsetY
+                        lookY = lookOffsetY,
+                        isMusicPlaying = isMusicPlaying
                     )
                 }
             }
@@ -378,130 +384,20 @@ private fun DrawScope.drawTamagotchiBody(
     antennaSway: Float,
     isBlinking: Boolean,
     lookX: Float,
-    lookY: Float
+    lookY: Float,
+    isMusicPlaying: Boolean
 ) {
-    // Level 9+: Cosmic swaying tail behind body
-    if (level >= 9 && stage != PetStage.EGG) {
-        val tailPath = Path().apply {
-            moveTo(center.x + radius * 0.78f, center.y + radius * 0.45f)
-            quadraticTo(
-                center.x + radius * 1.48f,
-                center.y + radius * (0.15f + antennaSway * 0.018f),
-                center.x + radius * 1.32f,
-                center.y - radius * 0.28f
-            )
-        }
-        drawPath(
-            path = tailPath,
-            color = LavenderCalm,
-            style = Stroke(width = radius * 0.16f, cap = StrokeCap.Round)
-        )
-        drawCircle(
-            color = AmberGlow,
-            radius = radius * 0.12f,
-            center = Offset(center.x + radius * 1.32f, center.y - radius * 0.28f)
-        )
-    }
-
-    // Astro Wings (Stage 4 / Level 10+)
-    if (stage == PetStage.ASTRO) {
-        val wingPathLeft = Path().apply {
-            moveTo(center.x - radius * 0.85f, center.y)
-            quadraticTo(
-                center.x - radius * 1.55f,
-                center.y - radius * 0.65f,
-                center.x - radius * 1.15f,
-                center.y + radius * 0.25f
-            )
-            close()
-        }
-        val wingPathRight = Path().apply {
-            moveTo(center.x + radius * 0.85f, center.y)
-            quadraticTo(
-                center.x + radius * 1.55f,
-                center.y - radius * 0.65f,
-                center.x + radius * 1.15f,
-                center.y + radius * 0.25f
-            )
-            close()
-        }
-        drawPath(wingPathLeft, color = auraColor.copy(alpha = 0.42f))
-        drawPath(wingPathRight, color = auraColor.copy(alpha = 0.42f))
-    }
-
-    // Guardian Ears (Stage 3 & 4)
-    if (stage == PetStage.GUARDIAN || stage == PetStage.ASTRO) {
-        val earOffset = radius * 0.56f
-        val leftEar = Path().apply {
-            moveTo(center.x - earOffset * 1.15f, center.y - radius * 0.45f)
-            lineTo(center.x - earOffset * 1.25f, center.y - radius * 1.18f)
-            lineTo(center.x - earOffset * 0.32f, center.y - radius * 0.78f)
-            close()
-        }
-        val rightEar = Path().apply {
-            moveTo(center.x + earOffset * 1.15f, center.y - radius * 0.45f)
-            lineTo(center.x + earOffset * 1.25f, center.y - radius * 1.18f)
-            lineTo(center.x + earOffset * 0.32f, center.y - radius * 0.78f)
-            close()
-        }
-        drawPath(leftEar, brush = Brush.verticalGradient(listOf(bodyTop, bodyBottom)))
-        drawPath(rightEar, brush = Brush.verticalGradient(listOf(bodyTop, bodyBottom)))
-    }
-
-    // Sprout / Antenna (Stage 2+)
-    if (stage != PetStage.EGG) {
-        rotate(degrees = antennaSway, pivot = Offset(center.x, center.y - radius * 0.92f)) {
-            drawLine(
-                color = bodyTop,
-                start = Offset(center.x, center.y - radius * 0.88f),
-                end = Offset(center.x, center.y - radius * 1.32f),
-                strokeWidth = radius * 0.09f,
-                cap = StrokeCap.Round
-            )
-            drawOval(
-                color = if (stage == PetStage.ASTRO) AmberGlow else MintVital,
-                topLeft = Offset(center.x - radius * 0.04f, center.y - radius * 1.52f),
-                size = Size(radius * 0.36f, radius * 0.22f)
-            )
-            // Level 4+: Dual Leaf on Sprout
-            if (level >= 4) {
-                drawOval(
-                    color = if (stage == PetStage.ASTRO) AquaPulse else MintVital.copy(alpha = 0.9f),
-                    topLeft = Offset(center.x - radius * 0.34f, center.y - radius * 1.46f),
-                    size = Size(radius * 0.32f, radius * 0.20f)
-                )
-            }
-        }
-    }
-
-    // Level 7+: Floating Golden Star Crown
-    if (level >= 7 && stage != PetStage.EGG) {
-        val crownCenter = Offset(center.x, center.y - radius * 1.18f)
-        val starPath = Path().apply {
-            moveTo(crownCenter.x, crownCenter.y - radius * 0.16f)
-            lineTo(crownCenter.x + radius * 0.11f, crownCenter.y + radius * 0.06f)
-            lineTo(crownCenter.x - radius * 0.14f, crownCenter.y - radius * 0.04f)
-            lineTo(crownCenter.x + radius * 0.14f, crownCenter.y - radius * 0.04f)
-            lineTo(crownCenter.x - radius * 0.11f, crownCenter.y + radius * 0.06f)
-            close()
-        }
-        drawPath(starPath, color = AmberGlow)
-    }
-
-    // Main Silhouette
-    val bodyBrush = Brush.verticalGradient(
-        colors = listOf(bodyTop, bodyBottom),
-        startY = center.y - radius,
-        endY = center.y + radius
-    )
-
     if (stage == PetStage.EGG) {
+        val bodyBrush = Brush.verticalGradient(
+            colors = listOf(bodyTop, bodyBottom),
+            startY = center.y - radius,
+            endY = center.y + radius
+        )
         drawOval(
             brush = bodyBrush,
             topLeft = Offset(center.x - radius * 0.84f, center.y - radius * 1.04f),
             size = Size(radius * 1.68f, radius * 2.04f)
         )
-        // Bioluminescent egg band
         drawArc(
             color = Color.White.copy(alpha = 0.45f),
             startAngle = 15f,
@@ -511,7 +407,6 @@ private fun DrawScope.drawTamagotchiBody(
             size = Size(radius * 1.56f, radius * 0.55f),
             style = Stroke(width = radius * 0.08f, cap = StrokeCap.Round)
         )
-        // Level 2: Luminous hatching energy cracks
         if (level >= 2) {
             val crackPath = Path().apply {
                 moveTo(center.x - radius * 0.52f, center.y - radius * 0.48f)
@@ -526,220 +421,157 @@ private fun DrawScope.drawTamagotchiBody(
                 style = Stroke(width = radius * 0.06f, cap = StrokeCap.Round)
             )
         }
-    } else {
-        // Little arms & feet
-        drawOval(
-            color = bodyBottom,
-            topLeft = Offset(center.x - radius * 1.15f, center.y - radius * 0.05f),
-            size = Size(radius * 0.38f, radius * 0.52f)
-        )
-        drawOval(
-            color = bodyBottom,
-            topLeft = Offset(center.x + radius * 0.77f, center.y - radius * 0.05f),
-            size = Size(radius * 0.38f, radius * 0.52f)
-        )
-        drawOval(
-            color = bodyBottom,
-            topLeft = Offset(center.x - radius * 0.56f, center.y + radius * 0.72f),
-            size = Size(radius * 0.38f, radius * 0.34f)
-        )
-        drawOval(
-            color = bodyBottom,
-            topLeft = Offset(center.x + radius * 0.18f, center.y + radius * 0.72f),
-            size = Size(radius * 0.38f, radius * 0.34f)
-        )
-
-        // Plump Chibi Core
-        drawRoundRect(
-            brush = bodyBrush,
-            topLeft = Offset(center.x - radius, center.y - radius * 0.92f),
-            size = Size(radius * 2f, radius * 1.84f),
-            cornerRadius = CornerRadius(radius * 0.92f, radius * 0.86f)
-        )
-
-        // Level 5+: Luminous Stellar Scarf & Medallion
-        if (level >= 5) {
-            drawArc(
-                color = CoralWarmth,
-                startAngle = 15f,
-                sweepAngle = 150f,
-                useCenter = false,
-                topLeft = Offset(center.x - radius * 0.85f, center.y + radius * 0.25f),
-                size = Size(radius * 1.70f, radius * 0.45f),
-                style = Stroke(width = radius * 0.14f, cap = StrokeCap.Round)
-            )
-            drawCircle(
-                color = AmberGlow,
-                radius = radius * 0.12f,
-                center = Offset(center.x, center.y + radius * 0.72f)
-            )
-        }
+        return
     }
 
-    // Specular Highlight
-    drawOval(
-        color = Color.White.copy(alpha = 0.25f),
-        topLeft = Offset(center.x - radius * 0.55f, center.y - radius * 0.76f),
-        size = Size(radius * 0.65f, radius * 0.26f)
+    // --- POCHITA (Chainsaw Man Puppy Demon Style) ---
+    val pochitaOrange = Color(0xFFFF7A3D)
+    val pochitaOrangeDark = Color(0xFFD94E14)
+    val bodyBrush = Brush.verticalGradient(
+        colors = listOf(pochitaOrange, pochitaOrangeDark),
+        startY = center.y - radius,
+        endY = center.y + radius
     )
 
-    // Face Visor (Dark OLED screen face like classic Tamagotchi / futuristic spirit)
-    val visorWidth = radius * 1.32f
-    val visorHeight = radius * 0.84f
-    val visorTopLeft = Offset(center.x - visorWidth / 2f, center.y - visorHeight * 0.45f)
-    drawRoundRect(
-        color = Color(0xFF0B1626),
-        topLeft = visorTopLeft,
-        size = Size(visorWidth, visorHeight),
-        cornerRadius = CornerRadius(radius * 0.42f, radius * 0.42f)
-    )
-    drawRoundRect(
-        color = auraColor.copy(alpha = 0.55f),
-        topLeft = visorTopLeft,
-        size = Size(visorWidth, visorHeight),
-        cornerRadius = CornerRadius(radius * 0.42f, radius * 0.42f),
-        style = Stroke(width = radius * 0.045f)
-    )
-
-    // Expressive Eyes & Mouth
-    val eyeY = visorTopLeft.y + visorHeight * 0.44f
-    val leftEyeX = center.x - visorWidth * 0.23f
-    val rightEyeX = center.x + visorWidth * 0.23f
-    val pupilShiftX = lookX * radius * 0.055f
-    val pupilShiftY = lookY * radius * 0.045f
-
-    if (isBlinking) {
-        drawLine(
-            color = auraColor,
-            start = Offset(leftEyeX - radius * 0.1f, eyeY),
-            end = Offset(leftEyeX + radius * 0.1f, eyeY),
-            strokeWidth = radius * 0.06f,
-            cap = StrokeCap.Round
-        )
-        drawLine(
-            color = auraColor,
-            start = Offset(rightEyeX - radius * 0.1f, eyeY),
-            end = Offset(rightEyeX + radius * 0.1f, eyeY),
-            strokeWidth = radius * 0.06f,
-            cap = StrokeCap.Round
-        )
-    } else if (mood == PetMood.RADIANT) {
-        // Happy ^ ^ eyes
-        drawArc(
-            color = auraColor,
-            startAngle = 190f,
-            sweepAngle = 160f,
-            useCenter = false,
-            topLeft = Offset(leftEyeX - radius * 0.11f, eyeY - radius * 0.08f),
-            size = Size(radius * 0.22f, radius * 0.18f),
-            style = Stroke(width = radius * 0.065f, cap = StrokeCap.Round)
-        )
-        drawArc(
-            color = auraColor,
-            startAngle = 190f,
-            sweepAngle = 160f,
-            useCenter = false,
-            topLeft = Offset(rightEyeX - radius * 0.11f, eyeY - radius * 0.08f),
-            size = Size(radius * 0.22f, radius * 0.18f),
-            style = Stroke(width = radius * 0.065f, cap = StrokeCap.Round)
-        )
-    } else if (mood == PetMood.TIRED) {
-        // Sleepy half-lidded eyes
-        drawArc(
-            color = AmberGlow,
-            startAngle = 10f,
-            sweepAngle = 160f,
-            useCenter = false,
-            topLeft = Offset(leftEyeX - radius * 0.1f, eyeY - radius * 0.06f),
-            size = Size(radius * 0.2f, radius * 0.14f),
-            style = Stroke(width = radius * 0.06f, cap = StrokeCap.Round)
-        )
-        drawArc(
-            color = AmberGlow,
-            startAngle = 10f,
-            sweepAngle = 160f,
-            useCenter = false,
-            topLeft = Offset(rightEyeX - radius * 0.1f, eyeY - radius * 0.06f),
-            size = Size(radius * 0.2f, radius * 0.14f),
-            style = Stroke(width = radius * 0.06f, cap = StrokeCap.Round)
-        )
-    } else {
-        // Luminous round eyes with tracking highlight
-        val eyeRadius = radius * 0.115f
-        drawCircle(
-            color = auraColor,
-            radius = eyeRadius,
-            center = Offset(leftEyeX + pupilShiftX, eyeY + pupilShiftY)
-        )
-        drawCircle(
-            color = auraColor,
-            radius = eyeRadius,
-            center = Offset(rightEyeX + pupilShiftX, eyeY + pupilShiftY)
-        )
-        drawCircle(
-            color = Color.White,
-            radius = eyeRadius * 0.36f,
-            center = Offset(
-                leftEyeX + pupilShiftX - eyeRadius * 0.28f,
-                eyeY + pupilShiftY - eyeRadius * 0.28f
+    // 1. Pull-cord Tail at the back
+    val tailRotation = if (isMusicPlaying) antennaSway * 2f else antennaSway * 0.6f
+    rotate(degrees = tailRotation, pivot = Offset(center.x + radius * 0.75f, center.y + radius * 0.2f)) {
+        val tailPath = Path().apply {
+            moveTo(center.x + radius * 0.75f, center.y + radius * 0.2f)
+            quadraticTo(
+                center.x + radius * 1.4f,
+                center.y - radius * 0.2f,
+                center.x + radius * 1.25f,
+                center.y - radius * 0.6f
             )
+        }
+        drawPath(
+            path = tailPath,
+            color = Color(0xFF152238),
+            style = Stroke(width = radius * 0.12f, cap = StrokeCap.Round)
         )
         drawCircle(
-            color = Color.White,
-            radius = eyeRadius * 0.36f,
-            center = Offset(
-                rightEyeX + pupilShiftX - eyeRadius * 0.28f,
-                eyeY + pupilShiftY - eyeRadius * 0.28f
-            )
+            color = Color(0xFF152238),
+            radius = radius * 0.14f,
+            center = Offset(center.x + radius * 1.25f, center.y - radius * 0.6f),
+            style = Stroke(width = radius * 0.05f)
         )
     }
 
-    // Rosy Cheeks
+    // 2. Little Paws (Patitas)
     drawOval(
-        color = CoralWarmth.copy(alpha = 0.45f),
-        topLeft = Offset(leftEyeX - radius * 0.17f, eyeY + radius * 0.12f),
-        size = Size(radius * 0.18f, radius * 0.09f)
+        color = pochitaOrangeDark,
+        topLeft = Offset(center.x - radius * 0.75f, center.y + radius * 0.62f),
+        size = Size(radius * 0.42f, radius * 0.35f)
     )
     drawOval(
-        color = CoralWarmth.copy(alpha = 0.45f),
-        topLeft = Offset(rightEyeX - radius * 0.01f, eyeY + radius * 0.12f),
-        size = Size(radius * 0.18f, radius * 0.09f)
+        color = pochitaOrangeDark,
+        topLeft = Offset(center.x + radius * 0.33f, center.y + radius * 0.62f),
+        size = Size(radius * 0.42f, radius * 0.35f)
     )
 
-    // Mouth
-    val mouthY = eyeY + radius * 0.15f
-    when (mood) {
-        PetMood.THIRSTY, PetMood.NEEDS_CARE -> {
-            drawArc(
-                color = auraColor,
-                startAngle = 200f,
-                sweepAngle = 140f,
-                useCenter = false,
-                topLeft = Offset(center.x - radius * 0.09f, mouthY),
-                size = Size(radius * 0.18f, radius * 0.12f),
-                style = Stroke(width = radius * 0.048f, cap = StrokeCap.Round)
-            )
-        }
+    // 3. Round Pochita Body & Head
+    drawCircle(
+        brush = bodyBrush,
+        radius = radius * 0.92f,
+        center = Offset(center.x, center.y + radius * 0.05f)
+    )
+    drawCircle(
+        brush = bodyBrush,
+        radius = radius * 0.82f,
+        center = Offset(center.x, center.y - radius * 0.18f)
+    )
 
-        PetMood.TIRED -> {
-            drawCircle(
-                color = AmberGlow,
-                radius = radius * 0.045f,
-                center = Offset(center.x, mouthY + radius * 0.04f)
-            )
-        }
+    // 4. Iconic Chainsaw Blade (Motosierra en la cabeza)
+    val bladeStart = Offset(center.x - radius * 0.45f, center.y - radius * 0.25f)
+    val bladeEnd = Offset(center.x - radius * 1.25f, center.y - radius * 0.95f)
 
-        else -> {
-            drawArc(
-                color = auraColor,
-                startAngle = 20f,
-                sweepAngle = 140f,
-                useCenter = false,
-                topLeft = Offset(center.x - radius * 0.11f, mouthY - radius * 0.03f),
-                size = Size(radius * 0.22f, radius * 0.15f),
-                style = Stroke(width = radius * 0.052f, cap = StrokeCap.Round)
+    // Black Handle over head
+    val handlePath = Path().apply {
+        moveTo(center.x - radius * 0.35f, center.y - radius * 0.55f)
+        cubicTo(
+            center.x - radius * 0.45f, center.y - radius * 1.05f,
+            center.x + radius * 0.55f, center.y - radius * 1.05f,
+            center.x + radius * 0.45f, center.y - radius * 0.55f
+        )
+    }
+    drawPath(
+        path = handlePath,
+        color = Color(0xFF152238),
+        style = Stroke(width = radius * 0.18f, cap = StrokeCap.Round)
+    )
+
+    // Silver Blade
+    val bladePath = Path().apply {
+        moveTo(bladeStart.x, bladeStart.y)
+        lineTo(bladeEnd.x - radius * 0.1f, bladeEnd.y - radius * 0.1f)
+        lineTo(bladeEnd.x + radius * 0.1f, bladeEnd.y + radius * 0.1f)
+        lineTo(bladeStart.x + radius * 0.2f, bladeStart.y + radius * 0.2f)
+        close()
+    }
+    drawPath(
+        path = bladePath,
+        color = Color(0xFFE2E8F0)
+    )
+    drawPath(
+        path = bladePath,
+        color = Color(0xFF64748B),
+        style = Stroke(width = radius * 0.04f)
+    )
+    for (t in 1..4) {
+        val tx = bladeStart.x + (bladeEnd.x - bladeStart.x) * (t / 5f)
+        val ty = bladeStart.y + (bladeEnd.y - bladeStart.y) * (t / 5f)
+        drawCircle(
+            color = Color(0xFF94A3B8),
+            radius = radius * 0.06f,
+            center = Offset(tx - radius * 0.08f, ty - radius * 0.08f)
+        )
+    }
+
+    // 5. Big Expressive Eye
+    val eyeCenter = Offset(center.x + radius * 0.25f, center.y - radius * 0.22f)
+    val eyeRadius = radius * 0.22f
+    drawCircle(
+        color = Color(0xFF111827),
+        radius = eyeRadius,
+        center = eyeCenter
+    )
+    drawCircle(
+        color = Color.White,
+        radius = eyeRadius * 0.45f,
+        center = Offset(eyeCenter.x - eyeRadius * 0.3f, eyeCenter.y - eyeRadius * 0.3f)
+    )
+
+    // 6. Cute Tongue sticking out when happy / music playing
+    if (isMusicPlaying || mood == PetMood.RADIANT || mood == PetMood.HAPPY) {
+        val tonguePath = Path().apply {
+            moveTo(center.x - radius * 0.35f, center.y + radius * 0.05f)
+            quadraticTo(
+                center.x - radius * 0.6f,
+                center.y + radius * 0.25f,
+                center.x - radius * 0.45f,
+                center.y + radius * 0.38f
+            )
+            quadraticTo(
+                center.x - radius * 0.3f,
+                center.y + radius * 0.35f,
+                center.x - radius * 0.25f,
+                center.y + radius * 0.12f
             )
         }
+        drawPath(
+            path = tonguePath,
+            color = CoralWarmth
+        )
+    }
+
+    // 7. Level 7+: Golden Aura around chainsaw blade
+    if (level >= 7) {
+        drawCircle(
+            color = AmberGlow.copy(alpha = 0.35f),
+            radius = radius * 0.35f,
+            center = bladeEnd
+        )
     }
 }
 
@@ -755,6 +587,8 @@ private fun DrawScope.drawReactionParticles(
         PetReactionBurst.WATER -> AquaPulse
         PetReactionBurst.SPARKLE -> AmberGlow
         PetReactionBurst.ZEN -> LavenderCalm
+        PetReactionBurst.MUSIC -> AmberGlow
+        PetReactionBurst.EAT -> MintVital
         PetReactionBurst.NONE -> Color.Transparent
     }
 
@@ -768,66 +602,15 @@ private fun DrawScope.drawReactionParticles(
         return
     }
 
-    for (i in 0 until 7) {
-        val angle = (-150f + i * 24f) * (PI / 180.0).toFloat()
-        val dist = radius * (0.5f + progress * 0.95f)
+    for (i in 0 until 8) {
+        val angle = (-150f + i * 21f) * (PI / 180.0).toFloat()
+        val dist = radius * (0.5f + progress * 1.05f)
         val px = center.x + cos(angle) * dist * 0.75f
-        val py = center.y + sin(angle) * dist - progress * radius * 0.45f
+        val py = center.y + sin(angle) * dist - progress * radius * 0.5f
         drawCircle(
             color = particleColor.copy(alpha = alpha),
-            radius = (8f + (i % 3) * 3f) * (1f - progress * 0.3f),
+            radius = (9f + (i % 3) * 3f) * (1f - progress * 0.3f),
             center = Offset(px, py)
-        )
-    }
-}
-
-@Composable
-fun BreathingHaloCanvas(
-    phaseProgress: Float, // 0f..1f expanding/contracting
-    modifier: Modifier = Modifier
-) {
-    Canvas(modifier = modifier) {
-        val minDim = size.minDimension
-        val center = Offset(size.width / 2f, size.height / 2f)
-
-        val outerRadius = minDim * (0.24f + phaseProgress * 0.22f)
-        val midRadius = minDim * (0.18f + phaseProgress * 0.16f)
-        val innerRadius = minDim * (0.12f + phaseProgress * 0.10f)
-
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    LavenderCalm.copy(alpha = 0.35f),
-                    AquaPulse.copy(alpha = 0.18f),
-                    Color.Transparent
-                ),
-                center = center,
-                radius = outerRadius * 1.2f
-            ),
-            radius = outerRadius * 1.2f,
-            center = center
-        )
-
-        drawCircle(
-            color = AquaPulse.copy(alpha = 0.4f),
-            radius = outerRadius,
-            center = center,
-            style = Stroke(width = 4f)
-        )
-        drawCircle(
-            color = LavenderCalm.copy(alpha = 0.65f),
-            radius = midRadius,
-            center = center,
-            style = Stroke(width = 6f)
-        )
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(AquaPulse.copy(alpha = 0.85f), LavenderCalm.copy(alpha = 0.5f)),
-                center = center,
-                radius = innerRadius
-            ),
-            radius = innerRadius,
-            center = center
         )
     }
 }
